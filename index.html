@@ -496,6 +496,15 @@
       filter: drop-shadow(0 0 16px rgba(255, 198, 92, 0.48));
     }
 
+    .card-finale-sub {
+      margin-top: -6px;
+      text-align: center;
+      font-size: 14.5px;
+      line-height: 1.75;
+      color: #ffe8ba;
+      letter-spacing: 0.06em;
+    }
+
     @keyframes goldShimmer {
       0% { background-position: 0% center; }
       100% { background-position: 220% center; }
@@ -685,12 +694,12 @@
   <canvas id="stage"></canvas>
   <div class="vignette"></div>
 
-  <!-- Opening 1-Tap Curtain (Universal 2027 Taipei 101 Fireworks for Anyone!) -->
+  <!-- Opening 1-Tap Curtain (Friends' 2027 Taipei 101 Fireworks + Blessing Card) -->
   <div id="introOverlay" class="intro-overlay">
     <div class="intro-box">
       <div class="intro-tag">✦ TAIPEI 101 · 2027 ✦</div>
       <h1 class="intro-title">2027 台北 101 跨年煙火</h1>
-      <p class="intro-sub">點亮 508 公尺信義區夜空與跨年煙火秀<br />願新的一年，如煙火般璀璨順心</p>
+      <p class="intro-sub">點亮 508 公尺信義區夜空與跨年煙火秀<br />送你一份跨越 2026 走向 2027 的新年祝福</p>
       <button id="btnStartShow" class="btn-ignite">🎆 點亮 2027 跨年煙火</button>
       <div class="intro-note">🔊 建議開啟手機聲音 · 支援點擊與滑動夜空放煙火</div>
     </div>
@@ -715,13 +724,44 @@
     <div id="countdownSub" class="countdown-sub">TAIPEI 101 · 2027</div>
   </div>
 
-  <!-- Poetic Meteor Wish Banner -->
+  <!-- Luxury Frosted-Glass New Year Greeting Card (Friends' Version) -->
+  <main id="cardWrapper" class="card-wrapper hidden-card">
+    <article class="greeting-card" aria-label="2027 新年祝福卡片">
+      <div class="card-header">
+        <div class="card-eyebrow">
+          <span>✦</span>
+          <span>2027 NEW YEAR WISHES</span>
+        </div>
+        <button id="btnCloseCard" class="card-close" title="收起卡片，純享 101 煙火" aria-label="收起卡片">×</button>
+      </div>
+
+      <div class="card-scroll" id="cardScroll">
+        <div class="card-body" id="cardBody">
+          <p class="card-line card-salutation">歲末將至，敬這一年所有的跌撞與成長：</p>
+          <p class="card-line">不管 2026 是好是壞，能平平安安、完完整整走到歲末，其實我們都已經很了不起了。</p>
+          <p class="card-line">365 天的風雨兼程已簽收完畢。凡是過往，皆為序章；凡是經歷，皆為饋贈。願今晚這場綻放在夜空的煙火，把過去一年的疲憊與遺憾都炸成碎屑，隨風遠去。</p>
+          <p class="card-line">新的一年，<span class="keyword-gold">不必完美，但要豐盈；不必匆忙，但要前行。</span>不用光芒萬丈，只求溫暖有光。</p>
+          <p class="card-line">願你忙有所獲，閒有所樂，想見的人能見，想做的事能成；願我們過盡千帆，仍有星辰可追，山海可赴。</p>
+          <p class="card-line">煙火向星辰，所願皆成真。謝謝你出現在我的這一年，2027 我們也要繼續各自閃閃發光！</p>
+          <p class="card-line card-finale">2027，新年快樂！</p>
+          <p class="card-line card-finale-sub">願我、願你、願我們，眉目舒展，順問冬安。</p>
+        </div>
+      </div>
+
+      <div class="card-footer">
+        <button id="btnCardFinale" class="btn-glass btn-gold">🎆 放一波超浮誇大結局</button>
+        <button id="btnHideCard" class="btn-glass">收起看全螢幕煙火</button>
+      </div>
+    </article>
+  </main>
+
+  <!-- Poetic Meteor Wish / Unlock Banner -->
   <div id="unlockToast" class="unlock-toast" aria-live="polite">✦ 流星飛過了，許個願望吧，都會成真的 ✦</div>
 
-  <!-- Bottom Floating Controls (Pure Fireworks Version) -->
+  <!-- Bottom Floating Controls (Friends' Version) -->
   <footer id="hudBottom" class="hud-bottom">
     <div class="bottom-left">
-      <div id="hintText" class="hint-text">✨ 點擊或滑動夜空放禮花 · 點 101 竹節齊發</div>
+      <button id="btnOpenCard" class="btn-glass btn-gold reopen-btn">💌 打開 2027 新年祝福</button>
     </div>
     <button id="btnMeteor" class="btn-glass btn-gold" title="召喚許願流星雨">🌠 許願流星</button>
   </footer>
@@ -1125,6 +1165,8 @@
       // 3. PORTRAIT-FIRST SCENE GEOMETRY: TAIPEI 101 & XINYI SKYLINE
       // ============================================================
       let showStarted = false;
+      let cardVisible = false;
+      let userToggledCard = false;
       let towerX = W * 0.5;
       let targetTowerX = W * 0.5;
 
@@ -1268,7 +1310,7 @@
         canvas.style.height = H + 'px';
 
         const portrait = H >= W;
-        targetTowerX = W * 0.5;
+        targetTowerX = (!portrait && W >= 900 && cardVisible) ? W * 0.35 : W * 0.5;
         if (!computeLayout._init) {
           towerX = targetTowerX;
           computeLayout._init = true;
@@ -2017,6 +2059,13 @@
         }
         if (crossed(1.55)) {
           hideCountdown();
+        }
+        if (crossed(4.2) && !userToggledCard && !cardVisible) {
+          ledState.mode = 'starlight';
+          triggerMeteorShower(5, true);
+          setTimeout(() => {
+            if (!userToggledCard) setCardOpen(true);
+          }, 850);
         }
 
         const beat = Math.floor(showTime * 4);
@@ -3183,17 +3232,48 @@
       }
 
       // ============================================================
-      // 12. MOBILE TOUCH, SWIPE SALVO & CONTROLS (PURE FIREWORKS)
+      // 12. MOBILE TOUCH, SWIPE SALVO & CARD INTERACTIONS
       // ============================================================
       const introOverlay = document.getElementById('introOverlay');
       const btnStartShow = document.getElementById('btnStartShow');
       const hudTop = document.getElementById('hudTop');
       const hudBottom = document.getElementById('hudBottom');
+      const cardWrapper = document.getElementById('cardWrapper');
+      const cardScroll = document.getElementById('cardScroll');
+      const cardLines = Array.from(document.querySelectorAll('.card-line'));
+      const btnOpenCard = document.getElementById('btnOpenCard');
+      const btnCloseCard = document.getElementById('btnCloseCard');
+      const btnHideCard = document.getElementById('btnHideCard');
+      const btnCardFinale = document.getElementById('btnCardFinale');
       const btnSound = document.getElementById('btnSound');
       const btnFinale = document.getElementById('btnFinale');
       const btnReplay = document.getElementById('btnReplay');
       const btnMeteor = document.getElementById('btnMeteor');
       const unlockToast = document.getElementById('unlockToast');
+
+      function revealCardText() {
+        cardScroll.scrollTop = 0;
+        cardLines.forEach((el, idx) => {
+          el.classList.remove('reveal');
+          setTimeout(() => {
+            el.classList.add('reveal');
+          }, 180 + idx * 240);
+        });
+      }
+
+      function setCardOpen(open) {
+        cardVisible = open;
+        if (open) {
+          cardWrapper.classList.remove('hidden-card');
+          btnOpenCard.classList.add('is-hidden');
+          revealCardText();
+        } else {
+          cardWrapper.classList.add('hidden-card');
+          btnOpenCard.classList.remove('is-hidden');
+        }
+        const portrait = H >= W;
+        targetTowerX = (!portrait && W >= 900 && cardVisible) ? W * 0.35 : W * 0.5;
+      }
 
       function updateSoundButton() {
         btnSound.textContent = audio.enabled ? '🔊 音效' : '🔇 靜音';
@@ -3220,7 +3300,15 @@
         triggerInstantMegaFinale();
       });
 
+      btnCardFinale.addEventListener('click', () => {
+        userToggledCard = true;
+        if (W < 900) setCardOpen(false);
+        triggerInstantMegaFinale();
+      });
+
       btnReplay.addEventListener('click', () => {
+        userToggledCard = true;
+        if (W < 900) setCardOpen(false);
         startShow(true);
       });
 
@@ -3234,6 +3322,10 @@
           explodeAerialShell(towerX + spreadX * 0.6, scene.towerTopY + scene.towerH * 0.06, 'star', 'starlightBlue', 1.25, false);
         }, 260);
       });
+
+      btnCloseCard.addEventListener('click', () => { userToggledCard = true; setCardOpen(false); });
+      btnHideCard.addEventListener('click', () => { userToggledCard = true; setCardOpen(false); });
+      btnOpenCard.addEventListener('click', () => { userToggledCard = true; setCardOpen(true); });
 
       // Tap OR Swipe across the sky to fire choreographed firework salvos!
       let isPointerDown = false;
